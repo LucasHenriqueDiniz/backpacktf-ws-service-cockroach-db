@@ -1,125 +1,32 @@
-# Backpack.tf WebSocket Service with CockroachDB
+# backpack.tf listings in CockroachDB
 
-<p align="center"><img src="https://socialify.git.ci/LucasHenriqueDiniz/backpacktf-ws-service-cockroach-db/image?description=1&amp;descriptionEditable=&amp;language=1&amp;name=1&amp;owner=1&amp;pattern=Brick%20Wall&amp;theme=Light" alt="project-image"></p>
+Listens to the public [backpack.tf](https://backpack.tf) websocket, where every change to a Team Fortress 2 listing is announced, to keep a copy of the listings in a CockroachDB database. The idea was to feed a program that sets prices.
 
-<p align="center">Create a Node.js application that connects to the Backpack.tf WebSocket service and gathers listing data. It then stores this data in a CockroachDB database ensuring the information remains up-to-date. This project is ideal for custom pricers that require real-time listing updates, this project is heavily inspired by <a href="https://github.com/purplebarber/backpack.tf-ws-service/tree/main">backpack.tf-ws-service</a>, but with a CockroachDB database instead of MongoDB and TypeScript(typescript supremacy).</p>
- 
-# Table of Contents
+**It is archived and unfinished**, a study from August 2024. As it stands it does not start, and it does not save the listings:
 
-This is a table of contents for your project. It helps the reader navigate through the README quickly.
+- `src/datasource.ts` imports `"./PrismaClient "`, with a space at the end. Without the space, it compiles.
+- `handleWebSocketMessage`, in `src/websocket.ts`, looks at the list of listings to save before the loop that fills it has finished, so the list is empty. A `for...of` with `await` in place of the `forEach` waits for it.
 
-- [Project Title](#project-title)
-- [Table of Contents](#table-of-contents)
-- [Important Notes](#important-notes)
-- [Features](#features)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Issues](#issues)
-- [Contribute](#contribute)
-- [License](#license)
+It is not affiliated with backpack.tf.
 
-## Important Notes
+## Running it
 
-- This project is not affiliated with Backpack.tf.
-- The Backpack.tf WebSocket service is a premium feature and requires a subscription to access.
-- This project is under development and may contain bugs.
-- Contact me in Discord if you have any questions: `amayacrab`
-- For more information about the Backpack.tf WebSocket service, visit the [official documentation](https://backpack.tf/developer/websockets).
-- For now the custom pricer is not implemented, but it will be soon.
-- The project has a problem with creating too many connections to the database, I'm working on a solution.
+After the two fixes above, with Node 22 or newer, which has the websocket client built in, and a CockroachDB database:
 
-## Features
+```bash
+npm install
+cp example.env .env      # then put the address of your database in DATABASE_URL
+npx prisma db push       # creates the tables
+npm start
+```
 
-- Real-time listing updates via Backpack.tf's WebSocket service.
-- Secure storage of listings in a CockroachDB database.
-- Prioritization of specific items for more frequent price updates (ideal for custom pricers).
+## How it was made
 
-## Requirements
-
-- Node.js v16 or later
-- Running CockroachDB instance
-- Backpack.tf API token
-
-## Installation
-
-1. **Clone the repository:**
-
-   ```bash
-   git clone https://github.com/LucasHenriqueDiniz/backpacktf-ws-service-cockroach-db.git
-   ```
-
-2. **Automated Installation:**
-
-   ```bash
-   run initial.bat
-   ```
-
-3. **Manual Installation:**
-
-   ```
-    npm install
-   ```
-
-4. **Environment Variables:**
-
-   Create a `.env` file in the root directory and add the following variables:
-
-   ```
-    WEBSOCKET_URL="wss://ws-backpack.tf/ws"
-    DATABASE_URL="postgresql://username:password@localhost:26257/database_name?sslmode=disable"
-    BPTF_TOKEN="YOUR_BPTF_TOKEN"
-   ```
-
-   optional:
-
-   ```
-   PRIORITY_ITEMS="item1,item2,item3"
-   ```
-
-5. **Initialize Prisma the Database:**
-
-   ```bash
-    npx prisma db push
-   ```
-
-6. **Migrate the Database:**
-
-   ```bash
-    npx prisma migrate dev
-   ```
-
-7. **Start the Application:**
-
-   ```
-    npm start
-   ```
-
-## Usage
-
-1. **Start the Application:**
-
-   ```
-    npm start
-   ```
-
-2. **View the Logs:**
-   The application logs can be viewed in the console or in a log file.
-
-3. **Custom Pricer: (SOON)**
-   To prioritize specific items for more frequent price updates, add the item names to the `PRIORITY_ITEMS` environment variable.
-
-4. **View the Database (optional):**
-   The database can be accessed using a GUI tool like [DBeaver](https://dbeaver.io/) or [TablePlus](https://tableplus.com/).
-
-## Issues
-
-If you encounter any issues, please open an issue in the issues tab.
-
-## Contribute
-
-Contributions are always welcome! Please create a pull request with your changes.
+- **`src/websocket.ts`**: connects, connects again when the line drops, waiting longer each time, and reads each event.
+- **`src/datasource.ts`**: writes and deletes in the database, through Prisma. Old listings go away each time it connects.
+- **`prisma/schema.prisma`**: the two tables, items and listings.
+- **`src/exampleEventWS.json`**: an example of what the websocket sends.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+[MIT](LICENSE)
